@@ -28,6 +28,8 @@ NPM ?= npm
 DART_SOURCES := $(shell find $(ROOT)/lib -name '*.dart' 2>/dev/null)
 JS_BRIDGE_SOURCES := $(shell find $(ROOT)/js_bridge -name '*.js' 2>/dev/null)
 JS_ASSETS := $(shell find $(ROOT)/assets/js -type f 2>/dev/null)
+MACOS_SOURCES := $(shell find $(ROOT)/macos -type f ! -path '*/ephemeral/*' ! -path '*/Pods/*' ! -name GeneratedPluginRegistrant.swift 2>/dev/null)
+FLUTTER_ASSETS := $(shell find $(ROOT)/assets $(ROOT)/js_bridge -type f 2>/dev/null)
 
 # The root Pub package and VSIX share one release version.
 PUBSPEC_VERSION := $(shell awk '$$1 == "version:" { print $$2; exit }' "$(ROOT)/pubspec.yaml")
@@ -40,7 +42,7 @@ VSCE ?= npx --yes @vscode/vsce@$(VSCE_VERSION)
 EXT_STAGE := $(ROOT)/build/extension/$(PKG_NAME)-$(PKG_VERSION)
 VSIX := $(ROOT)/build/$(PKG_NAME)-$(PKG_VERSION).vsix
 
-.PHONY: all help build extension vsix package stage-extension verify-extension-version verify-vsix test-vsix test-web clean real-clean install-local install-remote install web web-debug web-release linux linux-debug linux-release web-run web-serve linux-run-debug linux-run-profile linux-run-release clean-extension clean-web clean-linux force test coverage coverage-view coverage-clean coverity coverity-setup coverity-clean sync-version verify-elk-distribution
+.PHONY: all help build extension vsix package stage-extension verify-extension-version verify-vsix test-vsix test-web clean real-clean install-local install-remote install web web-debug web-release linux linux-debug linux-release macos macos-debug macos-release web-run web-serve linux-run-debug linux-run-profile linux-run-release macos-run-debug macos-run-profile macos-run-release clean-extension clean-web clean-linux clean-macos force test coverage coverage-view coverage-clean coverity coverity-setup coverity-clean sync-version verify-elk-distribution
 
 help:
 	@echo "ROHD Schematic Visualizer Extension - Build Targets"
@@ -63,6 +65,9 @@ help:
 	@echo "  linux            - Build Flutter Linux app (debug)"
 	@echo "  linux-debug      - Build Flutter Linux app (debug mode)"
 	@echo "  linux-release    - Build Flutter Linux app (release, optimized)"
+	@echo "  macos            - Build Flutter macOS app (debug)"
+	@echo "  macos-debug      - Build Flutter macOS app (debug)"
+	@echo "  macos-release    - Build Flutter macOS app (release)"
 	@echo ""
 	@echo "Run Targets:"
 	@echo "  web-run          - Run Flutter web server (development, slow cold start)"
@@ -70,6 +75,9 @@ help:
 	@echo "  linux-run-debug  - Run Flutter Linux app (debug, with hot reload)"
 	@echo "  linux-run-profile - Run Flutter Linux app (profile, with DevTools)"
 	@echo "  linux-run-release - Run Flutter Linux app (release, optimized)"
+	@echo "  macos-run-debug  - Run Flutter macOS app (debug, with hot reload)"
+	@echo "  macos-run-profile - Run Flutter macOS app (profile)"
+	@echo "  macos-run-release - Run Flutter macOS app (release)"
 	@echo ""
 	@echo "Install Targets:"
 	@echo "  install          - Build and install extension to remote"
@@ -80,6 +88,7 @@ help:
 	@echo "  clean            - Clean all build artifacts (except source)"
 	@echo "  clean-web        - Clean Flutter web build artifacts"
 	@echo "  clean-linux      - Clean Flutter Linux build artifacts"
+	@echo "  clean-macos      - Clean Flutter macOS build artifacts"
 	@echo "  clean-extension  - Clean extension packaging artifacts"
 	@echo "  real-clean       - Deep clean including all generated code"
 	@echo ""
@@ -207,11 +216,21 @@ build/linux/x64/release/bundle/rohd_schematic_viewer: assets/elk_layout_only.js 
 	@bash "$(ROOT)/scripts/verify_flutter_native_dependencies.sh" \
 		"$(ROOT)/build/linux/x64/release/bundle/lib/libflutter_linux_gtk.so"
 
+build/macos/Build/Products/Debug/rohd_schematic_viewer.app/Contents/MacOS/rohd_schematic_viewer: pubspec.yaml $(DART_SOURCES) $(FLUTTER_ASSETS) $(MACOS_SOURCES)
+	@echo "Building Flutter macOS app (debug)..."
+	@$(FLUTTER) pub get && $(FLUTTER) build macos --debug
+
+build/macos/Build/Products/Release/rohd_schematic_viewer.app/Contents/MacOS/rohd_schematic_viewer: pubspec.yaml $(DART_SOURCES) $(FLUTTER_ASSETS) $(MACOS_SOURCES)
+	@echo "Building Flutter macOS app (release)..."
+	@$(FLUTTER) pub get && $(FLUTTER) build macos --release
+
 # Convenience aliases
 web: build/web/index.html
 linux: build/linux/x64/debug/bundle/rohd_schematic_viewer
 linux-debug: build/linux/x64/debug/bundle/rohd_schematic_viewer
 linux-release: build/linux/x64/release/bundle/rohd_schematic_viewer
+macos macos-debug: build/macos/Build/Products/Debug/rohd_schematic_viewer.app/Contents/MacOS/rohd_schematic_viewer
+macos-release: build/macos/Build/Products/Release/rohd_schematic_viewer.app/Contents/MacOS/rohd_schematic_viewer
 
 # web-debug / web-release: force the correct mode by cleaning + rebuilding.
 # Both land in build/web/ so we must remove the stale output first.
@@ -255,7 +274,16 @@ linux-run-release: assets/elk_layout_only.js
 	@echo "Running Flutter Linux app (release mode)..."
 	@bash scripts/run_flutter_linux.sh $(FLUTTER) run -d linux --release
 
-clean: clean-extension clean-web clean-linux
+macos-run-debug:
+	@$(FLUTTER) run -d macos --debug
+
+macos-run-profile:
+	@$(FLUTTER) run -d macos --profile
+
+macos-run-release:
+	@$(FLUTTER) run -d macos --release
+
+clean: clean-extension clean-web clean-linux clean-macos
 	@echo "Clean complete"
 
 real-clean: clean
@@ -300,6 +328,11 @@ clean-linux:
 	-rm -f $(ROOT)/linux/flutter/generated_plugin_registrant.h
 	-rm -f $(ROOT)/linux/flutter/generated_plugins.cmake
 	-rm -rf $(ROOT)/linux/shared
+
+clean-macos:
+	@echo "Cleaning Flutter macOS build artifacts"
+	-rm -rf "$(ROOT)/build/macos"
+	-rm -rf "$(ROOT)/macos/Flutter/ephemeral"
 
 # ---------------------------------------------------------------------------
 # Extension packaging  (depends on actual build outputs)

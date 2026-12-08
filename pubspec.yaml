@@ -2,7 +2,7 @@ name: rohd_schematic_viewer
 description: "ROHD Schematic Viewer - Standalone Flutter schematic viewer for Yosys JSON netlists"
 homepage: https://intel.github.io/rohd-website/
 repository: https://github.com/intel/rohd-schematic-viewer
-version: 0.3.2
+version: 0.3.3
 issue_tracker: https://github.com/intel/rohd-schematic-viewer/issues
 
 environment:
@@ -15,7 +15,7 @@ dependencies:
     sdk: flutter
   # State management for tabs
   flutter_bloc: ^9.0.0
-  # JavaScript runtime for native platforms (Linux)
+  # JavaScript runtime for native platforms (QuickJS or JavaScriptCore)
   flutter_js: ^0.8.3
   flutter_web_plugins:
     sdk: flutter

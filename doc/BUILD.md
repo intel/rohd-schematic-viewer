@@ -2,10 +2,15 @@
 
 This document is the source of truth for building, running, packaging, and switching dependency sources for ROHD Schematic Viewer.
 
+For the merged-main, multi-platform release and manual Pub publication sequence,
+see the [release guide](RELEASES.md).
+
 ## Prerequisites
 
 - Flutter SDK compatible with `environment.sdk` in `pubspec.yaml`.
 - `bash`, `make`, `git`, and `node` on `PATH`.
+- macOS desktop builds need Xcode and CocoaPods (required by the `flutter_js`
+  plugin).
 - Linux desktop builds also need CMake, Ninja, `pkg-config`, GTK development files, and a C++ compiler. On Ubuntu/Debian:
 
 ```bash
@@ -106,12 +111,15 @@ Common targets:
 | `make linux-run-debug` | Run Linux app in debug mode |
 | `make linux-run-profile` | Run Linux app in profile mode |
 | `make linux-run-release` | Run Linux app in release mode |
+| `make macos` / `make macos-debug` | Build the macOS debug app |
+| `make macos-release` | Build the macOS release app |
+| `make macos-run-debug` / `make macos-run-profile` / `make macos-run-release` | Run the macOS app |
 | `make build` / `make extension` / `make vsix` | Build the Marketplace-ready VSIX |
 | `make verify-extension-version` | Verify that the Pub package and extension manifests use one version |
 | `make verify-vsix` | Verify VSIX structure and the Wasm/JavaScript fallback assets |
 | `make install-local` | Install the VSIX into local VS Code |
 | `make install-remote` / `make install` | Install the VSIX into VS Code Server |
-| `make clean` | Remove extension, web, and Linux build artifacts |
+| `make clean` | Remove extension, web, Linux, and macOS build artifacts |
 | `make real-clean` | Run `make clean`, `flutter clean`, remove Node dependencies, dependency-source task state, and staged generated assets |
 
 Use `flutter test` or `make test` for the Flutter suite. Bare `dart test`
@@ -164,7 +172,7 @@ deployments do not retain stale application bundles.
 Web debug run:
 
 ```bash
-bash scripts/schematic_run.sh manifest web-debug
+bash scripts/schematic_run.sh web-debug
 ```
 
 When the web run is ready, open <http://localhost:9199> in a browser. Both `web-debug` and `web-release` bind Flutter's web server to `localhost` on port `9199`; `make web-run` and `make web-serve` use the same URL.
@@ -178,10 +186,33 @@ flutter run -d web-server --web-port=9199 --web-hostname=localhost
 Linux debug run:
 
 ```bash
-bash scripts/schematic_run.sh manifest linux-debug
+bash scripts/schematic_run.sh linux-debug
 ```
 
-The script accepts either a mode token, such as `local-all`, or the expanded VS Code picker label. The legacy `hr-he`, `lr-he`, `hr-le`, and `lr-le` aliases remain supported.
+macOS debug run (using the currently selected dependency sources):
+
+```bash
+bash scripts/schematic_run.sh macos-debug
+```
+
+Native layouts use the unchanged bundled ELK JavaScript: `flutter_js` supplies
+QuickJS on Linux and uses the system JavaScriptCore framework on macOS. Flutter
+packages the JavaScript assets for applications that depend on this package;
+macOS consumers need CocoaPods to integrate `flutter_js`. No separately
+downloaded macOS engine library is required. The standalone macOS runner is
+not sandboxed, like the wave viewer, so it can access local files. It is not
+configured for Mac App Store distribution or notarization.
+
+On macOS, `flutter test test/schematic_layout_native_test.dart` exercises the
+real JavaScriptCore/ELK layout path. To also check package-prefixed assets from
+a consuming Flutter application, run:
+
+```bash
+cd test/fixtures/macos_consumer
+flutter test test/consumer_test.dart
+```
+
+Select dependency sources separately with `scripts/schematic_dev_mode.sh`.
 
 ## Packaging
 
