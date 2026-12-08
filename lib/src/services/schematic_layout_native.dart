@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 //
 // schematic_layout_native.dart
-// Native implementation of schematic layout using flutter_js (QuickJS).
+// Native implementation of schematic layout using flutter_js.
 //
 // 2026 January
 // Author: Desmond Kirkpatrick <desmond.a.kirkpatrick@intel.com>
@@ -16,7 +16,7 @@ import 'package:rohd_schematic_viewer/src/perf_log.dart';
 import 'package:rohd_schematic_viewer/src/services/services.dart';
 
 /// Native implementation of [SchematicLayoutEngine].
-/// Uses QuickJS via flutter_js with bundled ELK.js for layout only.
+/// Uses QuickJS on Linux and JavaScriptCore on macOS with bundled ELK.js.
 ///
 /// All parsing (netlist → ELK graph) and post-processing (coordinate
 /// conversion, flattening) is done in Dart. Only the ELK layout
@@ -117,11 +117,11 @@ class SchematicLayoutEngineNative implements SchematicLayoutEngine {
     }
 
     try {
-      // Create QuickJS runtime
+      // flutter_js selects the platform's JavaScript engine.
       try {
         _jsRuntime = getJavascriptRuntime(xhr: false);
       } on Exception catch (e) {
-        _initError = 'QuickJS runtime unavailable: $e. Native layout engine '
+        _initError = 'JavaScript runtime unavailable: $e. Native layout engine '
             'is disabled.';
         debugPrint('[SchematicLayoutNative] $_initError');
         return;

@@ -1,0 +1,116 @@
+name: Release Checks
+
+on:
+  workflow_dispatch:
+    inputs:
+      replace_test_asset:
+        description: Replace differing release evidence for testing before Pub publication only
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  verify-main:
+    name: Verify main and General CI
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            const check = require('./tool/gh_actions/check_release_main.cjs');
+            await check({github, context});
+
+  native:
+    name: Validate ${{ matrix.platform }}
+    needs: verify-main
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            platform: linux-x64
+          - runner: macos-15
+            platform: macos-arm64
+          - runner: macos-15-intel
+            platform: macos-x64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.2'
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install Linux build tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+      - name: Install GNU Make
+        if: runner.os == 'macOS'
+        run: command -v gmake || brew install make
+      - name: Setup Chrome
+        if: runner.os == 'Linux'
+        id: chrome
+        uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: stable
+          install-dependencies: true
+      - name: Build and verify release platform
+        env:
+          RELEASE_PLATFORM: ${{ matrix.platform }}
+          CHROME_EXECUTABLE: ${{ steps.chrome.outputs.chrome-path }}
+        run: bash tool/validate_release_platform.sh "$RELEASE_PLATFORM"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: schematic-release-${{ matrix.platform }}
+          path: build/release-evidence/${{ matrix.platform }}.json
+          if-no-files-found: error
+
+  publish-evidence:
+    name: Publish verified release evidence
+    needs: native
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    concurrency:
+      group: schematic-release-evidence
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: schematic-release-*
+          path: build/release-evidence
+          merge-multiple: true
+      - name: Verify all platform evidence
+        run: |
+          python3 tool/release_evidence.py assemble \
+            --inputs build/release-evidence \
+            --output build/release-evidence/rohd_schematic_viewer-release.json
+      - name: Recheck main and publish evidence
+        uses: actions/github-script@v8
+        env:
+          REPLACE_TEST_ASSET: ${{ inputs.replace_test_asset }}
+        with:
+          script: |
+            const check = require('./tool/gh_actions/check_release_main.cjs');
+            const publish = require('./tool/gh_actions/publish_release_evidence.cjs');
+            await check({github, context});
+            await publish({
+              github,
+              context,
+              evidencePath: 'build/release-evidence/rohd_schematic_viewer-release.json',
+              replaceTestAsset: process.env.REPLACE_TEST_ASSET === 'true',
+            });

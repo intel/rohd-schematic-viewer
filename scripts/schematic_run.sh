@@ -23,7 +23,7 @@ Usage: scripts/schematic_run.sh <run-mode>
 
 Dependency sources are selected separately with scripts/schematic_dev_mode.sh.
 This command runs using the currently generated dependency configuration.
-Run modes: web-debug, web-release, linux-debug, linux-release
+Run modes: web-debug, web-release, linux-debug, linux-release, macos-debug, macos-release
 USAGE
 }
 
@@ -52,6 +52,12 @@ case "$run_mode" in
     ;;
   linux-release)
     make linux-run-release
+    ;;
+  macos-debug)
+    make macos-run-debug
+    ;;
+  macos-release)
+    make macos-run-release
     ;;
   *) usage >&2; exit 2 ;;
 esac

@@ -14,7 +14,7 @@ export 'schematic_layout_models.dart';
 /// Abstract interface for schematic layout computation.
 ///
 /// Web: Uses browser's JavaScript engine with ELK
-/// Native: Uses QuickJS via flutter_js with bundled ELK
+/// Native: Uses flutter_js with bundled ELK (QuickJS or JavaScriptCore)
 abstract class SchematicLayoutEngine {
   /// Check if the layout engine is available.
   bool get isAvailable;

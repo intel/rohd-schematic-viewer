@@ -49,6 +49,11 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      - name: Test release evidence and publication checks
+        run: |
+          python3 tool/test/release_evidence_test.py
+          node --test tool/test/release_workflow_test.cjs
+
       - name: Install project dependencies
         run: tool/gh_actions/install_dependencies.sh
 
@@ -110,3 +115,46 @@ jobs:
 
       - name: Verify ELK distribution
         run: make verify-elk-distribution
+
+  macos:
+    name: macOS build and ELK (${{ matrix.runner }})
+    permissions: {}
+    timeout-minutes: 60
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.2'
+          cache: true
+
+      - name: Install GNU Make
+        run: command -v gmake || brew install make
+
+      - name: Test JavaScriptCore layout
+        run: flutter test test/schematic_layout_native_test.dart
+
+      - name: Test package consumer assets
+        working-directory: test/fixtures/macos_consumer
+        run: flutter test test/consumer_test.dart
+
+      - name: Build macOS applications
+        run: gmake macos-debug macos-release
+
+      - name: Verify bundled ELK and notices
+        run: |
+          for mode in Debug Release; do
+            assets="build/macos/Build/Products/$mode/rohd_schematic_viewer.app/Contents/Frameworks/App.framework/Resources/flutter_assets/assets"
+            cmp assets/js/elk.bundled.js "$assets/js/elk.bundled.js"
+            cmp assets/js/elk_layout_only_native.js "$assets/js/elk_layout_only_native.js"
+            cmp assets/js/LICENSE "$assets/js/LICENSE"
+            cmp assets/js/README.md "$assets/js/README.md"
+            cmp assets/licenses/elkjs_LICENSES.txt "$assets/licenses/elkjs_LICENSES.txt"
+          done

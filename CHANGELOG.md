@@ -1,3 +1,7 @@
+## 0.3.3
+
+- Add macOS desktop builds and run native ELK layout using JavaScriptCore.
+
 ## 0.3.2
 
 - Align transparent fanin/fanout queries with the ROHD shell: cross module boundaries and stop at leaf ports. Callers that intentionally traversed simple gate logic can explicitly request `SchematicTraversalMode.primitivePassThrough` instead.
