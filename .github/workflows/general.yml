@@ -117,10 +117,14 @@ jobs:
         run: make verify-elk-distribution
 
   macos:
-    name: macOS build and ELK
+    name: macOS build and ELK (${{ matrix.runner }})
     permissions: {}
     timeout-minutes: 60
-    runs-on: macos-14
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -131,6 +135,9 @@ jobs:
           flutter-version: '3.47.2'
           cache: true
 
+      - name: Install GNU Make
+        run: command -v gmake || brew install make
+
       - name: Test JavaScriptCore layout
         run: flutter test test/schematic_layout_native_test.dart
 
@@ -139,7 +146,7 @@ jobs:
         run: flutter test test/consumer_test.dart
 
       - name: Build macOS applications
-        run: make macos-debug macos-release
+        run: gmake macos-debug macos-release
 
       - name: Verify bundled ELK and notices
         run: |
