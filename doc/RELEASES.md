@@ -28,6 +28,10 @@ JavaScript/WASM browser tests on Linux. It verifies the bundled ELK files and
 notices against the source and combines the platform evidence only when all
 three use the same commit, package version, and asset hashes.
 
+The macOS build regenerates its ignored CocoaPods lockfile from the
+Flutter-resolved local pods. Release validation still rejects any changes
+to tracked files or unignored build outputs.
+
 After rechecking `main` and General, the workflow uploads
 `rohd_schematic_viewer-release.json` to the GitHub Release named
 `schematic-viewer-<version>`. Existing identical evidence is reused. Different
