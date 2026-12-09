@@ -31,7 +31,11 @@ if [[ "$platform" == linux-x64 ]]; then
   "$make_command" linux-release web-release
   LIBQUICKJSC_TEST_PATH="$root/build/linux/x64/release/bundle/lib/libquickjs_c_bridge_plugin.so" \
     flutter test test/schematic_layout_native_test.dart
-  "$make_command" test-web
+  if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+    timeout --verbose --kill-after=15s 15m "$make_command" test-web
+  else
+    "$make_command" test-web
+  fi
   asset_roots=(
     "$root/build/linux/x64/release/bundle/data/flutter_assets/assets"
     "$root/build/web/assets/assets"

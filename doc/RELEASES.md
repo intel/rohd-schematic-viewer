@@ -54,8 +54,10 @@ bash tool/validate_release_platform.sh macos-arm64
 ```
 
 Select `linux-x64`, `macos-arm64`, or `macos-x64` to match the host.
-The Linux browser tests require Chrome and `CHROME_EXECUTABLE`. A single-host
-run does not constitute a complete release.
+The Linux browser tests require Chrome or Chromium and `CHROME_EXECUTABLE`.
+Release Checks uses the same Playwright Chromium as General CI and limits the
+browser tests to 15 minutes. A single-host run does not constitute a complete
+release.
 
 ## 3. Pull and prepare locally
 
