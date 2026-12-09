@@ -22,6 +22,9 @@ and ELK files.
 
 ## 2. Run Release Checks
 
+Release Checks jobs that run on Ubuntu use `intel-ubuntu-latest` in the
+Intel repository and `ubuntu-latest` elsewhere.
+
 Manually dispatch **Release Checks** from `main`. It validates the Linux x64,
 macOS arm64, and macOS x64 builds, including real native ELK layout and
 JavaScript/WASM browser tests on Linux. It verifies the bundled ELK files and
