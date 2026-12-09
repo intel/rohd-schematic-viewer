@@ -100,8 +100,8 @@ class ReleaseEvidenceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "pubspec_overrides"):
             release.verify(self.root, output)
         (self.root / "pubspec_overrides.yaml").unlink()
-        self.dirty = " M pubspec.yaml"
-        with self.assertRaisesRegex(ValueError, "clean"):
+        self.dirty = " M pubspec.yaml\n?? unexpected.txt"
+        with self.assertRaisesRegex(ValueError, r"pubspec\.yaml\n\?\? unexpected\.txt"):
             release.verify(self.root, output)
 
     def test_collect_rejects_wrong_host(self):

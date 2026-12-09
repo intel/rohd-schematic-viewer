@@ -40,8 +40,9 @@ def git(root, *args):
 
 
 def source(root):
-    if git(root, "status", "--porcelain", "--untracked-files=all"):
-        raise ValueError("Release evidence requires a clean source checkout")
+    status = git(root, "status", "--porcelain", "--untracked-files=all")
+    if status:
+        raise ValueError(f"Release evidence requires a clean source checkout:\n{status}")
     if (root / "pubspec_overrides.yaml").exists():
         raise ValueError("Remove pubspec_overrides.yaml before release validation")
     commit = git(root, "rev-parse", "HEAD")
