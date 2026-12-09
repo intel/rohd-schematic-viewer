@@ -14,12 +14,14 @@ see the [release guide](RELEASES.md).
 - Linux desktop builds also need CMake, Ninja, `pkg-config`, GTK development files, and a C++ compiler. On Ubuntu/Debian:
 
 ```bash
-sudo apt-get install cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+sudo apt-get install cmake ninja-build g++ pkg-config libgtk-3-dev liblzma-dev
 ```
 
 Clang is Flutter's preferred Linux compiler. When `clang` and `clang++` are not available but `gcc` and `g++` are, the Make targets automatically provide the compiler command names Flutter expects and build with GCC instead. This avoids installing Clang solely to satisfy Flutter's name-based toolchain check.
 
 The Linux build uses CMake and `pkg-config`, and [linux/CMakeLists.txt](../linux/CMakeLists.txt) requires `gtk+-3.0`. `scripts/stage_linux_assets.sh` validates bundled assets for Linux builds; it does not install system dependencies.
+
+Linux coverage also needs the desktop build tools because it builds the QuickJS plugin before running the native layout tests.
 
 Check your local Flutter installation with:
 
