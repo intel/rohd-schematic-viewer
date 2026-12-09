@@ -59,17 +59,15 @@ jobs:
       - name: Install GNU Make
         if: runner.os == 'macOS'
         run: command -v gmake || brew install make
-      - name: Setup Chrome
+      - name: Install browser test dependencies
         if: runner.os == 'Linux'
-        id: chrome
-        uses: browser-actions/setup-chrome@v2
-        with:
-          chrome-version: stable
-          install-dependencies: true
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          echo "CHROME_EXECUTABLE=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
       - name: Build and verify release platform
         env:
           RELEASE_PLATFORM: ${{ matrix.platform }}
-          CHROME_EXECUTABLE: ${{ steps.chrome.outputs.chrome-path }}
         run: bash tool/validate_release_platform.sh "$RELEASE_PLATFORM"
       - uses: actions/upload-artifact@v6
         with:
