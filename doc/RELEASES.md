@@ -23,7 +23,9 @@ and ELK files.
 ## 2. Run Release Checks
 
 Release Checks jobs that run on Ubuntu use `intel-ubuntu-latest` in the
-Intel repository and `ubuntu-latest` elsewhere.
+Intel repository and `ubuntu-latest` elsewhere. The workflow actions use
+Node.js 24 and require Actions Runner v2.327.1 or later on self-hosted runners.
+Node.js commands in the workflow use the version selected by `.nvmrc`.
 
 Manually dispatch **Release Checks** from `main`. It validates the Linux x64,
 macOS arm64, and macOS x64 builds, including real native ELK layout and
